@@ -1,4 +1,4 @@
-const CACHE_NAME = "papan-bintang-v1";
+const CACHE_NAME = "papan-bintang-v2";
 const ASSETS = [
   "./",
   "./index.html",

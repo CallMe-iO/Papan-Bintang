@@ -133,6 +133,31 @@
   }
   .btn-install.show{ display:inline-block; }
 
+  .btn-bulk{
+    background:#3d5c9c;
+    color:#eef2ff;
+    padding:9px 14px;
+  }
+  .btn-bulk:hover{ filter:brightness(1.1); }
+
+  .view-toggle{
+    display:flex;
+    background:rgba(0,0,0,0.25);
+    border-radius:8px;
+    padding:3px;
+    gap:3px;
+  }
+  .view-toggle button{
+    background:transparent;
+    color:#cfe0d6;
+    padding:7px 12px;
+    font-size:0.85rem;
+  }
+  .view-toggle button.active{
+    background:var(--gold);
+    color:#241c00;
+  }
+
   #board{
     max-width:1100px;
     margin:28px auto;
@@ -262,6 +287,103 @@
     font-family:'Space Mono', monospace;
   }
 
+  /* ---- List / chalkboard view ---- */
+  #list-wrap{
+    max-width:820px;
+    margin:28px auto;
+    padding:0 20px;
+  }
+  .wood-frame{
+    background:
+      repeating-linear-gradient(115deg, #8a5a30 0px, #8a5a30 10px, #7a4d27 10px, #7a4d27 20px);
+    border-radius:14px;
+    padding:16px;
+    box-shadow: 0 14px 24px -8px rgba(0,0,0,0.5), inset 0 0 0 4px rgba(0,0,0,0.25);
+  }
+  .board-black{
+    background:#181c1a;
+    border-radius:6px;
+    padding:22px 22px 10px;
+    box-shadow: inset 0 0 24px rgba(0,0,0,0.6);
+  }
+  .board-title{
+    font-family:'Caveat', cursive;
+    font-weight:700;
+    font-size:2.2rem;
+    color:#fff;
+    text-align:center;
+    margin:0 0 14px;
+    letter-spacing:0.02em;
+  }
+  .list-row{
+    display:grid;
+    grid-template-columns: minmax(90px, 34%) 1fr auto;
+    align-items:center;
+    gap:14px;
+    border-bottom:1px solid rgba(255,255,255,0.25);
+    padding:10px 0;
+  }
+  .list-row:last-child{ border-bottom:none; }
+  .list-name{
+    font-family:'Caveat', cursive;
+    font-weight:700;
+    font-size:1.35rem;
+    color:#fff;
+    padding-right:14px;
+    border-right:1px solid rgba(255,255,255,0.35);
+    word-break:break-word;
+  }
+  .list-stars{
+    display:flex;
+    flex-wrap:wrap;
+    gap:3px;
+    min-height:1.6rem;
+  }
+  .list-stars button{
+    background:none;
+    padding:0;
+    font-size:1.3rem;
+    line-height:1;
+    color:#3a3f3c;
+  }
+  .list-stars button.filled{
+    color:var(--gold);
+    text-shadow:0 0 4px rgba(244,180,0,0.5);
+  }
+  .list-stars button:hover{ transform:scale(1.2); }
+  .list-note{
+    grid-column:1/-1;
+    font-family:'Space Mono', monospace;
+    font-size:0.68rem;
+    color:#9aa39c;
+    margin-top:-4px;
+    padding-bottom:4px;
+  }
+  .list-actions{
+    display:flex;
+    gap:6px;
+    align-items:center;
+  }
+  .list-actions button{
+    padding:5px 9px;
+    font-size:0.78rem;
+    border-radius:6px;
+  }
+  .list-actions .btn-minus, .list-actions .btn-plus{ padding:5px 9px; }
+  .list-remove{
+    background:none;
+    color:#c98a6a;
+    font-size:0.9rem;
+    padding:4px 6px;
+  }
+  .list-remove:hover{ color:var(--violation); }
+  .board-empty{
+    text-align:center;
+    color:#8a938c;
+    padding:30px 10px;
+    font-size:0.9rem;
+  }
+
   dialog{
     border:none;
     border-radius:10px;
@@ -305,13 +427,42 @@
     <input type="text" id="name-input" placeholder="Nama siswa baru..." maxlength="40" autocomplete="off">
     <button type="submit" class="btn-add">+ Tambah</button>
   </form>
+  <button type="button" class="btn-bulk" id="bulk-open-btn">☰ Tambah Banyak</button>
   <button type="button" class="btn-secondary" id="reset-btn">↻ Minggu Baru</button>
   <button type="button" class="btn-install" id="install-btn">⬇ Instal Aplikasi</button>
 </div>
 
+<div class="toolbar" style="margin-top:2px;">
+  <div class="view-toggle">
+    <button type="button" id="view-card-btn" class="active">🗂 Tampilan Kartu</button>
+    <button type="button" id="view-list-btn">📋 Tampilan Papan</button>
+  </div>
+</div>
+
 <div id="board"></div>
 
+<div id="list-wrap" style="display:none;">
+  <div class="wood-frame">
+    <div class="board-black">
+      <div class="board-title" id="board-title-text">Papan Kedisiplinan</div>
+      <div id="list-board"></div>
+    </div>
+  </div>
+</div>
+
 <footer>tersimpan otomatis di perangkat ini</footer>
+
+<dialog id="bulk-dialog">
+  <div class="dialog-inner">
+    <h3 style="color:var(--gold-dim)">Tambah banyak nama</h3>
+    <p style="margin:0 0 8px;font-size:0.85rem;color:var(--ink-soft)">Satu nama per baris (atau pisahkan dengan koma). Semua akan mulai dari ★ 5.</p>
+    <textarea id="bulk-text" placeholder="Contoh:&#10;Budi&#10;Sari&#10;Andi, Rina, Doni" style="min-height:120px;"></textarea>
+    <div class="dialog-actions">
+      <button class="btn-cancel" id="bulk-cancel">Batal</button>
+      <button class="btn-confirm" id="bulk-confirm" style="background:#3d5c9c;">Tambah Semua</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="reason-dialog">
   <div class="dialog-inner">
@@ -327,9 +478,11 @@
 
 <script>
 const STORAGE_KEY = 'papan-bintang-data-v1';
+const VIEW_KEY = 'papan-bintang-view-v1';
 const MAX_STARS = 5;
 let students = load();
 let pendingDeduct = null; // {id, newVal}
+let viewMode = localStorage.getItem(VIEW_KEY) || 'card'; // 'card' | 'list'
 
 function load(){
   try{
@@ -354,6 +507,14 @@ function todayStr(){
 }
 
 function render(){
+  document.getElementById('board').style.display = viewMode === 'card' ? 'grid' : 'none';
+  document.getElementById('list-wrap').style.display = viewMode === 'list' ? 'block' : 'none';
+  document.getElementById('view-card-btn').classList.toggle('active', viewMode === 'card');
+  document.getElementById('view-list-btn').classList.toggle('active', viewMode === 'list');
+  if(viewMode === 'card'){ renderCards(); } else { renderList(); }
+}
+
+function renderCards(){
   const board = document.getElementById('board');
   board.innerHTML = '';
   if(students.length === 0){
@@ -413,6 +574,60 @@ function render(){
   });
 }
 
+function renderList(){
+  const wrap = document.getElementById('list-board');
+  wrap.innerHTML = '';
+  if(students.length === 0){
+    wrap.innerHTML = '<div class="board-empty">Belum ada nama. Tambahkan lewat tombol di atas.</div>';
+    return;
+  }
+  students.forEach(st => {
+    const row = document.createElement('div');
+    row.className = 'list-row';
+
+    const starsHtml = Array.from({length:MAX_STARS}, (_,i) => {
+      const filled = i < st.stars;
+      return `<button type="button" class="${filled?'filled':''}" data-idx="${i+1}" aria-label="Set ${i+1} bintang">★</button>`;
+    }).join('');
+
+    const noteHtml = st.lastReason
+      ? `<b style="color:#c9cfc9">${st.lastDate}</b> — ${escapeHtml(st.lastReason)}`
+      : '';
+
+    row.innerHTML = `
+      <div class="list-name">${escapeHtml(st.name)}</div>
+      <div class="list-stars">${starsHtml}</div>
+      <div class="list-actions">
+        <button class="btn-minus" data-action="minus" ${st.stars<=0?'disabled':''}>−</button>
+        <button class="btn-plus" data-action="plus" ${st.stars>=MAX_STARS?'disabled':''}>+</button>
+        <button class="list-remove" data-action="remove" title="Hapus nama">✕</button>
+      </div>
+      ${noteHtml ? `<div class="list-note">${noteHtml}</div>` : ''}
+    `;
+
+    row.querySelectorAll('.list-stars button').forEach(btn=>{
+      btn.addEventListener('click', () => {
+        const target = parseInt(btn.dataset.idx, 10);
+        setStars(st.id, target);
+      });
+    });
+    row.querySelector('[data-action="minus"]').addEventListener('click', () => {
+      setStars(st.id, Math.max(0, st.stars - 1));
+    });
+    row.querySelector('[data-action="plus"]').addEventListener('click', () => {
+      setStars(st.id, Math.min(MAX_STARS, st.stars + 1));
+    });
+    row.querySelector('[data-action="remove"]').addEventListener('click', () => {
+      if(confirm(`Hapus "${st.name}" dari papan?`)){
+        students = students.filter(x => x.id !== st.id);
+        save(); render();
+      }
+    });
+
+    wrap.appendChild(row);
+  });
+}
+
 function escapeHtml(s){
   const d = document.createElement('div');
   d.textContent = s;
@@ -460,6 +675,38 @@ document.getElementById('add-form').addEventListener('submit', (e) => {
   students.push({ id: uid(), name, stars: MAX_STARS, lastReason:'', lastDate:'' });
   input.value = '';
   save(); render();
+});
+
+document.getElementById('view-card-btn').addEventListener('click', () => {
+  viewMode = 'card';
+  localStorage.setItem(VIEW_KEY, viewMode);
+  render();
+});
+document.getElementById('view-list-btn').addEventListener('click', () => {
+  viewMode = 'list';
+  localStorage.setItem(VIEW_KEY, viewMode);
+  render();
+});
+
+document.getElementById('bulk-open-btn').addEventListener('click', () => {
+  document.getElementById('bulk-text').value = '';
+  document.getElementById('bulk-dialog').showModal();
+  document.getElementById('bulk-text').focus();
+});
+document.getElementById('bulk-cancel').addEventListener('click', () => {
+  document.getElementById('bulk-dialog').close();
+});
+document.getElementById('bulk-confirm').addEventListener('click', () => {
+  const raw = document.getElementById('bulk-text').value;
+  const names = raw
+    .split(/[\n,]/)
+    .map(n => n.trim())
+    .filter(n => n.length > 0);
+  names.forEach(name => {
+    students.push({ id: uid(), name, stars: MAX_STARS, lastReason:'', lastDate:'' });
+  });
+  document.getElementById('bulk-dialog').close();
+  if(names.length > 0){ save(); render(); }
 });
 
 document.getElementById('reset-btn').addEventListener('click', () => {
