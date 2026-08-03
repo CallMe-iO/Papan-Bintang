@@ -40,7 +40,12 @@ dibuka tanpa browser, mirip aplikasi biasa.
 
 ## Cara pakai
 
-- **Tambah nama**: ketik di kotak atas, klik "+ Tambah" → siswa baru mulai dengan ★ 5
+- **Kelola kelas**: dropdown di bagian atas untuk pindah antar kelas. Tombol "+ Kelas Baru"
+  untuk menambah kelas (isi nama/nomor kelas + nama guru), "✎ Edit Kelas" untuk mengubah
+  nama kelas/guru yang sedang aktif, dan "🗑 Hapus Kelas" untuk menghapus kelas beserta
+  semua siswa di dalamnya (minimal harus ada 1 kelas tersisa)
+- **Tambah nama**: ketik di kotak atas, klik "+ Tambah" → siswa baru masuk ke kelas yang
+  sedang aktif, mulai dengan ★ 5
 - **Kurangi bintang**: klik "− Kurangi" (atau klik langsung salah satu bintang) →
   akan diminta menulis alasan pelanggaran, tersimpan di kartu siswa
 - **Pulihkan bintang**: klik "+ Pulihkan" kapan saja (manual, sesuai keputusan guru)

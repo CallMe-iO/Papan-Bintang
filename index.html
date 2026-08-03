@@ -9,6 +9,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Papan Bintang">
 
@@ -157,6 +158,53 @@
     background:var(--gold);
     color:#241c00;
   }
+
+  .class-bar{
+    background:rgba(0,0,0,0.18);
+    border-radius:10px;
+    padding:8px 10px;
+  }
+  select#class-select{
+    font-family:'Inter';
+    font-weight:700;
+    font-size:0.9rem;
+    padding:9px 12px;
+    border-radius:8px;
+    border:none;
+    background:var(--card);
+    color:var(--ink);
+    max-width:260px;
+  }
+  select#class-select:focus{
+    outline:3px solid var(--gold);
+    outline-offset:1px;
+  }
+  .btn-class-manage{
+    background:transparent;
+    color:#e7f0ea;
+    border:2px solid rgba(255,255,255,0.3) !important;
+    padding:8px 12px;
+    font-size:0.82rem;
+  }
+  .btn-class-manage:hover{ background:rgba(255,255,255,0.08); }
+  .btn-class-delete{
+    background:transparent;
+    color:#ffb3a0;
+    border:2px solid rgba(193,68,14,0.6) !important;
+    padding:8px 12px;
+    font-size:0.82rem;
+  }
+  .btn-class-delete:hover{ background:rgba(193,68,14,0.15); }
+
+  .class-info{
+    text-align:center;
+    color:#cfe0d6;
+    font-family:'Space Mono', monospace;
+    font-size:0.78rem;
+    margin:6px 0 0;
+    letter-spacing:0.02em;
+  }
+  .class-info b{ color:var(--gold); }
 
   #board{
     max-width:1100px;
@@ -405,6 +453,23 @@
     font-size:0.9rem;
     resize:vertical;
   }
+  .dialog-inner label{
+    display:block;
+    font-size:0.78rem;
+    font-weight:700;
+    color:var(--ink-soft);
+    margin:10px 0 4px;
+  }
+  .dialog-inner input[type=text]{
+    width:100%;
+    padding:9px 10px;
+    border-radius:8px;
+    border:2px solid var(--line);
+    font-family:'Inter';
+    font-size:0.9rem;
+    background:#fff;
+    color:var(--ink);
+  }
   .dialog-actions{ display:flex; gap:8px; margin-top:12px; justify-content:flex-end; }
   .dialog-actions button{ padding:8px 14px; }
   .btn-cancel{ background:#e4dcc4; color:var(--ink); }
@@ -420,7 +485,15 @@
 <header>
   <h1>Papan Kedisiplinan</h1>
   <p>Setiap siswa mulai dari <b style="color:var(--gold)">★ 5</b> — jaga bintangnya tetap penuh</p>
+  <p class="class-info" id="class-info-text"></p>
 </header>
+
+<div class="toolbar class-bar">
+  <select id="class-select"></select>
+  <button type="button" class="btn-class-manage" id="class-add-btn">+ Kelas Baru</button>
+  <button type="button" class="btn-class-manage" id="class-edit-btn">✎ Edit Kelas</button>
+  <button type="button" class="btn-class-delete" id="class-delete-btn">🗑 Hapus Kelas</button>
+</div>
 
 <div class="toolbar">
   <form id="add-form">
@@ -452,6 +525,20 @@
 
 <footer>tersimpan otomatis di perangkat ini</footer>
 
+<dialog id="class-dialog">
+  <div class="dialog-inner">
+    <h3 id="class-dialog-title" style="color:#3d5c9c">Tambah Kelas Baru</h3>
+    <label for="class-name-input">Nama / Nomor Kelas</label>
+    <input type="text" id="class-name-input" placeholder="Contoh: Kelas 5A" maxlength="40">
+    <label for="class-teacher-input">Nama Guru / Wali Kelas</label>
+    <input type="text" id="class-teacher-input" placeholder="Contoh: Bu Sari" maxlength="40">
+    <div class="dialog-actions">
+      <button class="btn-cancel" id="class-cancel">Batal</button>
+      <button class="btn-confirm" id="class-confirm" style="background:#3d5c9c;">Simpan</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="bulk-dialog">
   <div class="dialog-inner">
     <h3 style="color:var(--gold-dim)">Tambah banyak nama</h3>
@@ -479,10 +566,40 @@
 <script>
 const STORAGE_KEY = 'papan-bintang-data-v1';
 const VIEW_KEY = 'papan-bintang-view-v1';
+const CLASSES_KEY = 'papan-bintang-classes-v1';
+const SELECTED_CLASS_KEY = 'papan-bintang-selected-class-v1';
 const MAX_STARS = 5;
 let students = load();
+let classes = loadClasses();
 let pendingDeduct = null; // {id, newVal}
+let editingClassId = null;
 let viewMode = localStorage.getItem(VIEW_KEY) || 'card'; // 'card' | 'list'
+
+// Migration: make sure at least one class exists, and every student belongs to a class
+if(classes.length === 0){
+  const defaultClass = { id: uid(), name: 'Kelas 1', teacher: '' };
+  classes = [defaultClass];
+  students.forEach(st => { if(!st.classId) st.classId = defaultClass.id; });
+  saveClasses();
+  save();
+}
+let selectedClassId = localStorage.getItem(SELECTED_CLASS_KEY);
+if(!selectedClassId || !classes.find(c => c.id === selectedClassId)){
+  selectedClassId = classes[0].id;
+}
+
+function loadClasses(){
+  try{
+    const raw = localStorage.getItem(CLASSES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveClasses(){
+  localStorage.setItem(CLASSES_KEY, JSON.stringify(classes));
+}
+function saveSelectedClass(){
+  localStorage.setItem(SELECTED_CLASS_KEY, selectedClassId);
+}
 
 function load(){
   try{
@@ -507,6 +624,8 @@ function todayStr(){
 }
 
 function render(){
+  populateClassSelect();
+  updateClassInfo();
   document.getElementById('board').style.display = viewMode === 'card' ? 'grid' : 'none';
   document.getElementById('list-wrap').style.display = viewMode === 'list' ? 'block' : 'none';
   document.getElementById('view-card-btn').classList.toggle('active', viewMode === 'card');
@@ -514,14 +633,35 @@ function render(){
   if(viewMode === 'card'){ renderCards(); } else { renderList(); }
 }
 
+function populateClassSelect(){
+  const sel = document.getElementById('class-select');
+  sel.innerHTML = classes.map(c =>
+    `<option value="${c.id}" ${c.id===selectedClassId?'selected':''}>${escapeHtml(c.name)}${c.teacher ? ' — ' + escapeHtml(c.teacher) : ''}</option>`
+  ).join('');
+}
+
+function updateClassInfo(){
+  const cls = classes.find(c => c.id === selectedClassId);
+  const infoEl = document.getElementById('class-info-text');
+  const titleEl = document.getElementById('board-title-text');
+  if(!cls){ infoEl.textContent = ''; return; }
+  infoEl.innerHTML = `Kelas: <b>${escapeHtml(cls.name)}</b>${cls.teacher ? ' &middot; Wali Kelas: <b>' + escapeHtml(cls.teacher) + '</b>' : ''}`;
+  titleEl.textContent = cls.name;
+}
+
+function currentStudents(){
+  return students.filter(st => st.classId === selectedClassId);
+}
+
 function renderCards(){
   const board = document.getElementById('board');
   board.innerHTML = '';
-  if(students.length === 0){
-    board.innerHTML = '<div class="empty">Papan masih kosong.<br>Tambahkan <b>nama siswa pertama</b> lewat kotak di atas.</div>';
+  const list = currentStudents();
+  if(list.length === 0){
+    board.innerHTML = '<div class="empty">Kelas ini masih kosong.<br>Tambahkan <b>nama siswa pertama</b> lewat kotak di atas.</div>';
     return;
   }
-  students.forEach(st => {
+  list.forEach(st => {
     const angle = hashAngle(st.id);
     const card = document.createElement('div');
     card.className = 'card';
@@ -577,11 +717,12 @@ function renderCards(){
 function renderList(){
   const wrap = document.getElementById('list-board');
   wrap.innerHTML = '';
-  if(students.length === 0){
-    wrap.innerHTML = '<div class="board-empty">Belum ada nama. Tambahkan lewat tombol di atas.</div>';
+  const list = currentStudents();
+  if(list.length === 0){
+    wrap.innerHTML = '<div class="board-empty">Belum ada nama di kelas ini. Tambahkan lewat tombol di atas.</div>';
     return;
   }
-  students.forEach(st => {
+  list.forEach(st => {
     const row = document.createElement('div');
     row.className = 'list-row';
 
@@ -672,7 +813,7 @@ document.getElementById('add-form').addEventListener('submit', (e) => {
   const input = document.getElementById('name-input');
   const name = input.value.trim();
   if(!name) return;
-  students.push({ id: uid(), name, stars: MAX_STARS, lastReason:'', lastDate:'' });
+  students.push({ id: uid(), classId: selectedClassId, name, stars: MAX_STARS, lastReason:'', lastDate:'' });
   input.value = '';
   save(); render();
 });
@@ -703,16 +844,91 @@ document.getElementById('bulk-confirm').addEventListener('click', () => {
     .map(n => n.trim())
     .filter(n => n.length > 0);
   names.forEach(name => {
-    students.push({ id: uid(), name, stars: MAX_STARS, lastReason:'', lastDate:'' });
+    students.push({ id: uid(), classId: selectedClassId, name, stars: MAX_STARS, lastReason:'', lastDate:'' });
   });
   document.getElementById('bulk-dialog').close();
   if(names.length > 0){ save(); render(); }
 });
 
+document.getElementById('class-select').addEventListener('change', (e) => {
+  selectedClassId = e.target.value;
+  saveSelectedClass();
+  render();
+});
+
+document.getElementById('class-add-btn').addEventListener('click', () => {
+  editingClassId = null;
+  document.getElementById('class-dialog-title').textContent = 'Tambah Kelas Baru';
+  document.getElementById('class-name-input').value = '';
+  document.getElementById('class-teacher-input').value = '';
+  document.getElementById('class-dialog').showModal();
+  document.getElementById('class-name-input').focus();
+});
+
+document.getElementById('class-edit-btn').addEventListener('click', () => {
+  const cls = classes.find(c => c.id === selectedClassId);
+  if(!cls) return;
+  editingClassId = cls.id;
+  document.getElementById('class-dialog-title').textContent = 'Edit Kelas';
+  document.getElementById('class-name-input').value = cls.name;
+  document.getElementById('class-teacher-input').value = cls.teacher;
+  document.getElementById('class-dialog').showModal();
+  document.getElementById('class-name-input').focus();
+});
+
+document.getElementById('class-cancel').addEventListener('click', () => {
+  document.getElementById('class-dialog').close();
+});
+
+document.getElementById('class-confirm').addEventListener('click', () => {
+  const name = document.getElementById('class-name-input').value.trim();
+  const teacher = document.getElementById('class-teacher-input').value.trim();
+  if(!name){
+    document.getElementById('class-name-input').focus();
+    return;
+  }
+  if(editingClassId){
+    const cls = classes.find(c => c.id === editingClassId);
+    cls.name = name;
+    cls.teacher = teacher;
+  } else {
+    const newClass = { id: uid(), name, teacher };
+    classes.push(newClass);
+    selectedClassId = newClass.id;
+    saveSelectedClass();
+  }
+  saveClasses();
+  document.getElementById('class-dialog').close();
+  render();
+});
+
+document.getElementById('class-delete-btn').addEventListener('click', () => {
+  if(classes.length <= 1){
+    alert('Tidak bisa menghapus kelas terakhir. Tambahkan kelas lain dulu sebelum menghapus ini.');
+    return;
+  }
+  const cls = classes.find(c => c.id === selectedClassId);
+  if(!cls) return;
+  const count = students.filter(st => st.classId === selectedClassId).length;
+  const warn = count > 0
+    ? `Hapus kelas "${cls.name}"? ${count} nama siswa di kelas ini juga akan ikut terhapus.`
+    : `Hapus kelas "${cls.name}"?`;
+  if(confirm(warn)){
+    students = students.filter(st => st.classId !== selectedClassId);
+    classes = classes.filter(c => c.id !== selectedClassId);
+    selectedClassId = classes[0].id;
+    saveSelectedClass();
+    saveClasses();
+    save();
+    render();
+  }
+});
+
 document.getElementById('reset-btn').addEventListener('click', () => {
-  if(students.length === 0) return;
-  if(confirm('Kembalikan semua bintang ke 5 untuk minggu baru? Catatan pelanggaran akan dihapus.')){
-    students.forEach(st => { st.stars = MAX_STARS; st.lastReason=''; st.lastDate=''; });
+  const list = currentStudents();
+  if(list.length === 0) return;
+  if(confirm('Kembalikan semua bintang di kelas ini ke 5 untuk minggu baru? Catatan pelanggaran akan dihapus.')){
+    list.forEach(st => { st.stars = MAX_STARS; st.lastReason=''; st.lastDate=''; });
     save(); render();
   }
 });
